@@ -1,0 +1,15 @@
+# Child repositories - independent GitHub repos placed alongside on disk.
+# The group repo tracks ONLY the group-level docs + build files.
+/real8-*/
+
+# Local environment (never commit secrets/DSNs)
+/.env
+
+# Editor / OS noise
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Local org-repo clone (never commit)
+/.github/

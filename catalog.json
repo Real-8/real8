@@ -1,0 +1,44 @@
+[
+  {
+    "service_type": "real8:accounts",
+    "binary": "real8-accounts",
+    "database_env_vars": [
+      "REAL8_ACCOUNTS_DATABASE_URL"
+    ]
+  },
+  {
+    "service_type": "real8:mls",
+    "binary": "real8-mls",
+    "database_env_vars": [
+      "REAL8_MLS_DATABASE_URL"
+    ]
+  },
+  {
+    "service_type": "real8:listings",
+    "binary": "real8-listings",
+    "database_env_vars": [
+      "REAL8_LISTINGS_DATABASE_URL"
+    ]
+  },
+  {
+    "service_type": "real8:valuation",
+    "binary": "real8-valuation",
+    "database_env_vars": [
+      "REAL8_VALUATION_DATABASE_URL"
+    ]
+  },
+  {
+    "service_type": "real8:floorplan",
+    "binary": "real8-floorplan",
+    "database_env_vars": [
+      "REAL8_FLOORPLAN_DATABASE_URL"
+    ]
+  },
+  {
+    "service_type": "real8:geo",
+    "binary": "real8-geo",
+    "database_env_vars": [
+      "REAL8_GEO_DATABASE_URL"
+    ]
+  }
+]
