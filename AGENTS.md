@@ -31,6 +31,7 @@
 | `real8-floorplan/` | Detection models, label sets, designs and detections (`real8:floorplan`) |
 | `real8-geo/` | Geocoded place index keyed by address digest (`real8:geo`) |
 | `real8-floorplan-ui/` | Real8 vertical Flutter package: floorplan plan model, 2D editor, 3D stage, parametric door and item catalogues (`real8_floorplan_ui`) |
+| `real8-e2e/` | Playwright end-to-end suite driving the console and the product app over the browser and the BFF proxy (UI only) |
 
 ## Build, run, and enroll
 
