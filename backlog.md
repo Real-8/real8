@@ -37,6 +37,12 @@ rows; the board feed and geocoder credentials are secret references.
 | REAL8-19 | P1 | M | **App chrome: header, footer, contents, walkthrough, legal pages, share and print panels.** | Parity design §3.2 |
 | REAL8-20 | P1 | M | **Device panels: camera, scanner (decode), augment (sensors), speech and the agent/dialog panel.** | Parity design §3.2 |
 | REAL8-21 | P1 | S | **3D text labels (`lib/text3` equivalent) and the globe panel.** | Parity design §3.2 |
+| REAL8-22 | P0 | L | **E2E: the operator console and the product app journeys over the browser and the BFF proxy; the SDUI page walk, the contract walk, the refusal and tenant boundaries and the registry-row genericity.** | Group design §9 |
+| REAL8-23 | P0 | S | **Floorplan: a design's `rooms` column is JSONB, not JSONB[].** `DesignView.rooms` was `Vec<Value>`, so sqlx asked for `JSONB[]` and panicked (`ColumnDecode: mismatched types`) on every design read and write; the dropped connection surfaced to a proxying caller as an opaque upstream 502. Decode the JSONB document (`rooms_from_row`) at all three `DesignView` sites. | Value model design §3 |
+| REAL8-24 | P0 | S | **Listings: the workspace query projection and the aggregate reads.** The query selected `listing_index.id` (the table keys `listing_id`) so every structured query answered 500; the aggregates read `avg(price)` (NUMERIC) as `Option<f64>`, panicking. Alias `listing_id AS id` and cast the average `::float8`. | Parity design §6 |
+| REAL8-25 | P0 | S | **Geo: the nearby point reads need `cube` + `earthdistance`.** Neither extension was created, so `/v1/schools` and `/v1/malls` answered 422 on every call. Create both in `public` (guarded, and relocated if a prior apply put them under the migration connection's first `search_path` schema), so the service role's `geo, public` resolves `ll_to_earth`. The `CREATE POLICY` statements across the six services' `init.sql` are idempotent (`DROP POLICY IF EXISTS` first) so a changed SQL file can re-apply. | Value model design §2 |
+| REAL8-26 | P0 | S | **Apps: a hash route change must not crash the console or the product app.** Flutter 3.50's Router asked `onGenerateRoute`/`onUnknownRoute` for the pushed name, got null, and threw `Null check operator used on a null value`; the handler now renders the shell and keeps the route settings (dropping them reset the address bar to `/`). All six services expose `/v1/admin/ui/{*page}` so a two-segment page (`persons/new`, `boards/new`, ...) resolves. | Group design §4 |
+| REAL8-27 | P0 | S | **E2E: the suite is green end to end.** One select driver (`selectOption`) owns the dropdown contract - a Flutter select paints its items with `role="menuitem"`, not `role="option"`, and a spec that matched only `option` left the menu open over the form so the next field was unreachable (`mls.spec.ts`, `tenancy.spec.ts` now share the driver). The harness also proxies every API call through the app BFF with the browser `Origin`, retries a cold-start transient, tolerates a 4xx console line, reads `labels` in either published shape and `widget.fields ?? widget.props.fields` on the contract walk. | Group design §9 |
 
 ### Contract acceptance evidence
 
@@ -44,3 +50,6 @@ rows; the board feed and geocoder credentials are secret references.
   the group `make test`.
 - The Flutter apps pass `flutter analyze` at the peer baseline and
   `flutter test`.
+- The `real8-e2e` suite passes `npm run guards` and `npm run lint` and walks
+  every published page plus the operator, product and boundary journeys
+  through the browser and the BFF proxy.

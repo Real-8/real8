@@ -8,12 +8,12 @@ SPDX-License-Identifier: Apache-2.0
 # Real8 - Product app parity design
 
 > Status: design of record for `real8-app` and the backend behaviours the
-> Angular iReal application used to provide in-browser. Group-level
+> reference application used to provide in-browser. Group-level
 > architecture: `real8/DESIGN.md`.
 
 ## 1. Scope & Context
 
-The Angular iReal application is the source product. It is replaced by the
+The reference application is the source product. It is replaced by the
 Flutter `real8-app` (and the SDUI `real8-admin` console). This design lists
 every surface of the source application and names where each one lands.
 
@@ -24,7 +24,7 @@ platform rule: the browser never does the service's work).
 
 ## 2. What the source application contains
 
-Measured on the Angular tree (`frontend/projects/ireal`):
+Measured on the source tree:
 
 | Area | Source | Lines |
 |---|---|---|

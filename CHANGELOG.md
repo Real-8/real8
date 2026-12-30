@@ -2,6 +2,44 @@
 
 ## Unreleased - full parity migration
 
+- **The end-to-end suite is green end to end.** `real8-e2e/` is the Playwright suite driving the
+  Real8:Admin console and the Real8:App product app through the browser and the
+  Sentin8 BFF proxy: it provisions a run-scoped tenant (operator + customer) via
+  `sentin8-cli`, walks every published SDUI page, checks the manifest and the
+  select vocabularies against the services' published definitions, exercises the
+  operator and product journeys per surface, and asserts the refusal, tenant and
+  registry-genericity boundaries.
+- **Console select vocabularies.** `real8:mls` and `real8:listings` publish the
+  options for their select form fields (`feed_kind`, `transaction`, `status`);
+  a select with no options rendered an empty dropdown an operator could never
+  set.
+- **Listings search projection.** `real8:listings` refreshes
+  `listings.listing_index` in the same transaction as the listing write, so the
+  structured query and aggregate routes scan what was stored.
+- **Geo schools and malls console forms.** `real8:geo` stores the submitted
+  school or mall through `POST /v1/admin/{schools,malls}` and moves the embedded
+  profile apply to `POST /v1/admin/{schools,malls}/seed`.
+- **Group catalog fix.** The real8 group Makefile appends its own `catalog.json`
+  to `SENTIN8_CAPTAIN_CATALOG_PATHS` in the `start` recipe, so a group start
+  always registers the real8 services and their platform labels with the
+  captain.
+- **Design writes and reads decode.** `real8:floorplan` reads a design's `rooms`
+  JSONB document through `rooms_from_row`; the `Vec<Value>` read asked sqlx for
+  `JSONB[]` and panicked on every design read and write, which a proxying caller
+  saw as an opaque upstream 502.
+- **Listing query projection and aggregates.** `real8:listings` aliases
+  `listing_index.listing_id` as `id` in the structured query (the table has no
+  `id` column) and casts `avg(price)` to `float8` in the aggregate reads (a
+  NUMERIC returned into `Option<f64>` panicked).
+- **Geo nearby reads.** `real8-geo` creates the `cube` and `earthdistance`
+  extensions in `public` (guarded, relocated if a prior apply put them under the
+  migration connection's first `search_path` schema), so the nearby school and
+  mall reads resolve `ll_to_earth`. Every service's `init.sql` makes its
+  `CREATE POLICY` statements idempotent so a changed SQL file re-applies.
+- **Console and product app hash routing.** Both apps declare `onGenerateRoute`
+  (keeping the route settings) so a browser hash change renders the shell
+  instead of throwing in Flutter's Router; every service serves
+  `/v1/admin/ui/{*page}` so a two-segment page resolves.
 - **New vertical parity routes.** `real8:listings` gains the structured query
   evaluator (`POST /v1/listings/query`) and aggregates
   (`GET /v1/listings/aggregates`); `real8:geo` gains operator schools and malls

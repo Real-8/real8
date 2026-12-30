@@ -32,7 +32,7 @@ UI_PACKAGE := real8-floorplan-ui
 SPACE := $(empty) $(empty)
 COMMA := ,
 
-.PHONY: help build build-sdk build-services build-apps build-ui test test-sdk test-ui clean status enroll start stop $(addprefix test-,$(SERVICES))
+.PHONY: help build build-sdk build-services build-apps build-ui test test-sdk test-ui e2e test-e2e clean status enroll start stop $(addprefix test-,$(SERVICES))
 
 help: ## Show this help
 	@echo "real8/ vertical group"
@@ -73,11 +73,25 @@ test-ui: ## Test the real8 floorplan Flutter package
 
 test: test-sdk test-ui $(addprefix test-,$(SERVICES)) ## Test the SDK, the UI package and every service
 
+e2e: ## Run the end-to-end suite (needs a booted fleet + SENTIN8_DOMAIN)
+	@test -d real8-e2e || { \
+		echo "ERROR: real8-e2e missing" >&2; \
+		exit 1; \
+	}
+	@$(MAKE) --no-print-directory -C real8-e2e test
+
+test-e2e: e2e ## Alias for e2e
+
 clean: ## Clean every child repo (target/, build artifacts)
 	@for d in $(SDK_DIR) $(patsubst %,real8-%,$(SERVICES)); do \
 		[ -e "$$d" ] || continue; \
 		(cd $$d && $(CARGO) clean 2>/dev/null) || true; \
 	done
+	@for a in $(APPS); do \
+		[ -f "real8-$$a/Makefile" ] || continue; \
+		$(MAKE) --no-print-directory -C real8-$$a clean || exit 1; \
+	done
+	@[ -f real8-e2e/Makefile ] && $(MAKE) --no-print-directory -C real8-e2e clean || true
 
 status: ## Per-repo HEADs
 	@for d in */; do \
@@ -112,6 +126,7 @@ GROUP_SCOPE := $(PLATFORM_BASE)$(COMMA)$(SERVICE_TYPES_COMMA)
 # relative `real8-*/target/debug` entry would resolve against the CLI's own
 # cwd and miss.
 TREE_ROOT := $(abspath ..)
+GROUP := $(abspath .)
 PLATFORM := $(TREE_ROOT)/sentin8
 CLI_DIR := $(PLATFORM)/sentin8-cli
 ROOT_ENV := $(TREE_ROOT)/.env
@@ -130,10 +145,27 @@ export SENTIN8_LOG_DIR="$(TREE_ROOT)/logs"; \
 export SENTIN8_CAPTAIN_SOCK="$${SENTIN8_RUN_DIR}/captain.sock"
 endef
 
+# Catalog-path hardening (RS §4.5.1): captain derives the platform-plane
+# hostname labels from the catalog union at boot. The runtime profile's
+# SENTIN8_CAPTAIN_CATALOG_PATHS is operator-owned and may not name this
+# group yet; append this group's own catalog.json so a group `make start`
+# always registers real8 services (and their labels) with the captain.
+define catalog_fix
+if [ -n "$$SENTIN8_CAPTAIN_CATALOG_PATHS" ]; then \
+	case ",$$SENTIN8_CAPTAIN_CATALOG_PATHS," in \
+		*",$(GROUP)/catalog.json,"*) ;; \
+		*) export SENTIN8_CAPTAIN_CATALOG_PATHS="$$SENTIN8_CAPTAIN_CATALOG_PATHS,$(GROUP)/catalog.json";; \
+	esac; \
+else \
+	export SENTIN8_CAPTAIN_CATALOG_PATHS="$(GROUP)/catalog.json"; \
+fi
+endef
+
 start: ## Start THIS group: platform base + real8, or real8-only under the core appliance
 	@test -f $(ROOT_ENV) || { echo "ERROR: no $(ROOT_ENV) -- copy .env.example" >&2; exit 1; }
 	export SENTIN8_PG_POOL_MAX=$${SENTIN8_PG_POOL_MAX:-8}; \
 	set -a; . $(ROOT_ENV); set +a; \
+	$(catalog_fix); \
 	$(group_rundir); \
 	INFRA_OK=""; \
 	for p in 5432 6379; do (echo > /dev/tcp/127.0.0.1/$$p) 2>/dev/null && INFRA_OK="$$INFRA_OK$$p"; done; \

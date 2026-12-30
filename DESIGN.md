@@ -291,6 +291,17 @@ surface exposes only data already recorded; it never synthesizes metrics.
   detector's set.
 - Credentials for boards, geocoders, and detection models are secret references.
 - The build rejects `unsafe`, and the vertical contains none.
+- Every SQL column read matches its declared type: a JSONB document decodes
+  through `serde_json::Value` (never a typed `Vec`), and an aggregate reads its
+  NUMERIC average through a `float8` cast. A mismatch panics the request and
+  reaches a proxying caller as an opaque upstream failure.
+- A query projection names a column the schema actually has (`listing_index`
+  keys `listing_id`); the read aliases it to the wire name.
+- Every service's `init.sql` is re-appliable: policy creation is preceded by
+  `DROP POLICY IF EXISTS`, so a changed body can re-apply through
+  `sentin8-cli vertical init`.
+- The nearby point reads depend on `cube` and `earthdistance` installed in
+  `public`, matching the service role's `geo, public` search path.
 
 ## 9. Testing Strategy
 
@@ -299,8 +310,11 @@ surface exposes only data already recorded; it never synthesizes metrics.
 - Contract tests pin the SDUI surface: every registered page resolves and every
   page data endpoint is served by the router.
 - OpenAPI drift tests pin router-spec parity for every service.
-- The end-to-end suite drives the browser through the BFF proxy only; it never
-  touches the database directly.
+- The end-to-end suite (`real8-e2e/`) drives the console and the product app
+  through the browser and the BFF proxy only; it provisions a run-scoped tenant
+  through `sentin8-cli`, walks every published page, exercises the operator and
+  product journeys, and asserts the refusal and tenant boundaries. It never
+  touches the database directly and never modifies the platform group.
 
 ## 10. Open Questions
 

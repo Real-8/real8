@@ -65,6 +65,12 @@ door and item catalogues). The generic workspace host, device bridge, page
 shell and request queue live in the platform package
 `../sentin8/sentin8-flutter` because they are not real-estate specific.
 
+The group also carries the end-to-end suite, `real8-e2e/`, a Playwright
+suite that drives the Real8:Admin console and the Real8:App product app
+through a real browser and the Sentin8 BFF proxy - no direct SQL, no direct
+backend calls. Its `README.md`, `DESIGN.md` and `BUSINESS.md` carry the
+suite's own architecture and business framing.
+
 ## 4. Architecture & High-Level Design
 
 ```mermaid
@@ -225,6 +231,7 @@ Build through the group Makefile wrappers:
 
 - `make build` builds the SDK facade first, then each service.
 - `make test` runs the SDK and every service test target.
+- `make e2e` runs the end-to-end suite (the browser and the BFF proxy only).
 - `make status` lists child repository heads and `make enroll` invokes the
   platform enrollment command.
 - `make start` and `make stop` manage this group's fleet scope.
